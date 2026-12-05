@@ -113,14 +113,14 @@ enum AppSection: String, CaseIterable, Identifiable { case live = "Live", progra
                 let stop = reason == .stopped ? StopRecord.attribute(command: stopCommands[s], lastActive: live[s].last?.time) : nil
                 store.finish(run: id, status: status.raw, reason: reason.rawValue, at: t, analysis: a, stop: stop)
                 stopCommands[s] = nil
-                let who = cell(runs.first { $0.id == id }?.cellID)?.label ?? "Slot \(s + 1)"
+                let who = cell(runs.first { $0.id == id }?.cellID).map { "\($0.label): " } ?? ""
                 currentRun[s] = nil; slotProgram[s] = nil; runs = store.runs(); updateAwake()
-                let cap = a.dischargeCapacity ?? (a.chargeCapacity > 0 ? a.chargeCapacity : nil)
-                let capText = cap.map { String(format: "%.0f mAh", $0) } ?? "no capacity recorded"
+                let capText = a.dischargeCapacity.map { String(format: "%.0f mAh discharged", $0) }
+                    ?? (a.chargeCapacity > 0 ? String(format: "%.0f mAh charged", a.chargeCapacity) : "No capacity recorded")
                 switch reason {
-                case .finished: alert("Test finished · Slot \(s + 1)", "\(who): \(capText). Data coverage \(Int(a.coverage * 100))%.")
-                case .limit: alert("Limit reached · Slot \(s + 1)", "\(status.label). \(who): \(capText).")
-                case .fault: alert("Charger stopped · Slot \(s + 1)", "\(status.label). \(who) stopped at \(capText). Check the cell before using it again.")
+                case .finished: alert("Test finished · Slot \(s + 1)", "\(who)\(capText). Data coverage \(Int(a.coverage * 100))%.")
+                case .limit: alert("Limit reached · Slot \(s + 1)", "\(status.label). \(who)\(capText).")
+                case .fault: alert("Charger stopped · Slot \(s + 1)", "\(status.label). \(who)\(capText) before it stopped. Check the cell before using it again.")
                 case .stopped: break
                 }
             }

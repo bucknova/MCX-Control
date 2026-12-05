@@ -90,7 +90,7 @@ Likely `0x55` reply layout, big-endian. The app has several reply variants, so t
 | Slot status | `0x91` (type228: `0x9A`) | Slot mask 1, 2, 4, 8 |
 | Turbo | `0x92` | Not decoded |
 | Read program | `0x93` | Slot index; no MC5000 reply at positions 0–4, including with a slot stopped |
-| **Program and start** | `0x94` | 40 bytes; confirmed on the MC5000 for Eneloop charge and discharge, NiMH charge, and Li-ion charge, discharge and Storage. There is no separate start command |
+| **Program and start** | `0x94` | 40 bytes; confirmed on the MC5000 for Eneloop charge and discharge, NiMH charge, and Li-ion charge, discharge and Storage, including full-length Li-ion charge and discharge on all four slots at once. There is no separate start command |
 | Write system settings | `0x95` | 17 bytes on the MC5000 |
 | Read system settings | `0x96` | `04`; the MC5000 returns 7 data bytes, meanings not confirmed |
 | Run history | `0x98` | Slot mask; layout below, confirmed on the MC5000 |
@@ -132,7 +132,7 @@ Stopping an MC5000 slot returns `0F 04 FE <mask> 01 <checksum>`, leaves the othe
 
 On the MC5000, the first command after connecting got the short message `0F 04 06 01 01 08` instead of its normal reply in all four correctly framed sessions. Send a throwaway status query first.
 
-`0x94` payload on the MC5000, 40 bytes. The frame is `0F 2A 94`, payload, checksum, 44 bytes in all, sent as 20-byte writes. Pairs are big-endian. Only short runs at about 200 mA have been tried on hardware: Eneloop charge and discharge, NiMH charge, and Li-ion charge, discharge and Storage. Other fields and modes come from the app.
+`0x94` payload on the MC5000, 40 bytes. The frame is `0F 2A 94`, payload, checksum, 44 bytes in all, sent as 20-byte writes. Pairs are big-endian. Tried on hardware: short runs at about 200 mA for Eneloop charge and discharge, NiMH charge and Li-ion Storage, and full-length Li-ion charge at 1.5 A and discharge at 850 mA. Other fields and modes come from the app.
 
 | Bytes | Field | Unit | App's range |
 |---|---|---|---|
@@ -167,6 +167,8 @@ Modes depend on cell type:
 | Li-ion, LiHV, LiFe, LTO, Na-ion | Charge | Storage | Discharge | Cycle | |
 | NiMH, NiCd, Eneloop | Charge | Refresh | Break-in | Discharge | Cycle |
 | NiZn, RAM | Charge | Discharge | Cycle | | |
+
+After a start, the first `0x91` reading can show status 3 (discharging) at 0 mA, even for a charge. Treat it as part of starting up.
 
 Writing this frame starts the slot. The MC5000 answers `0F 04 94 <mask> 01 <checksum>`, and current appears about 4 seconds later. A wrong mask is still acknowledged and simply starts nothing if those slots are busy, so confirm a start from `0x91`. NiCd uses the NiMH list; LTO and Na-ion use the lithium list; RAM uses the NiZn list.
 
