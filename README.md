@@ -52,6 +52,7 @@ The app's limit checks are the main protection against bad values, and they can 
 
 - **Full-length Li-ion test:** four Samsung 21700 cells were charged at 1.5 A to 4.20 V and then discharged at 850 mA to 2.50 V, all four slots at once, started from the app. Every run finished on its own. The charger's capacity readings matched current times time within 1%.
 - **Brief runs at about 200 mA:** NiMH charge, Eneloop charge and discharge, and Li-ion Storage.
+- **Storage voltage:** the MC5000 takes Li-ion Storage targets of 3.70–3.85 V only, so it can't store cells at 3.6 V. Storage started on empty cells charges them up to the target.
 - **Not tested:** LiHV, LiFePO4, Refresh, Break-in and Cycle, so use them with care.
 - **Discharge power:** the charger's total discharge limit is 15 W, so four lithium cells can't all discharge at 1 A. The app warns when a program would go over it.
 - **No cell temperature sensor:** stay with lithium cells while they run.
