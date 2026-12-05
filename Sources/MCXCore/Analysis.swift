@@ -76,6 +76,9 @@ public enum Analysis {
         func kind(_ s: UInt8) -> Phase.Kind? { s == 1 ? .charge : s == 2 ? .discharge : s == 3 ? .rest : nil }
         func flush(next: UInt8? = nil) {
             guard let f = group.first, let l = group.last, let k = kind(f.status) else { group = []; return }
+            // The MC5000 can report its first reading after a start as discharging, at 0 mA. A charge or discharge
+            // that never carried current isn't a real phase.
+            if k != .rest && group.allSatisfy({ $0.milliamps == 0 }) { group = []; return }
             var calc = 0.0, wh = 0.0
             for (a, b) in zip(group, group.dropFirst()) {
                 let dt = b.time.timeIntervalSince(a.time)

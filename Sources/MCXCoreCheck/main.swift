@@ -331,6 +331,12 @@ struct Analyzing {
         let a = Analysis.analyze(s)
         expect(a.phases.map(\.kind) == [.discharge, .rest, .charge]); expect(a.dischargeCapacity == 88); expect(a.chargeCapacity == 50)
     }
+    func idleStartReadingIsNotAPhase() {
+        // The MC5000's first reading after a start can say discharging at 0 mA.
+        let s = [sample(0, 2, mA: 0, cap: 0), sample(2, 1, cap: 0), sample(4, 1, cap: 50), sample(6, 4, mA: 0, cap: 50)]
+        let a = Analysis.analyze(s)
+        expect(a.phases.map(\.kind) == [.charge]); expect(a.dischargeCapacity == nil); expect(a.chargeCapacity == 50)
+    }
     func gapsAreCountedAndNotIntegrated() {
         let s = [sample(0, 1, cap: 0), sample(2, 1, cap: 1), sample(100, 1, cap: 28), sample(102, 1, cap: 29)]
         let a = Analysis.analyze(s)
@@ -435,6 +441,7 @@ run("StopRecording.aRunThatCarriedOnIsNotCredited") { StopRecording().aRunThatCa
 run("StopRecording.savedAndClearedWithTheRun") { try StopRecording().savedAndClearedWithTheRun() }
 run("StopRecording.olderDatabasesUpgrade") { try StopRecording().olderDatabasesUpgrade() }
 run("Analyzing.capacitySurvivesPhaseResetAndStop") { Analyzing().capacitySurvivesPhaseResetAndStop() }
+run("Analyzing.idleStartReadingIsNotAPhase") { Analyzing().idleStartReadingIsNotAPhase() }
 run("Analyzing.gapsAreCountedAndNotIntegrated") { Analyzing().gapsAreCountedAndNotIntegrated() }
 run("Analyzing.joiningLateLowersCoverage") { Analyzing().joiningLateLowersCoverage() }
 run("Analyzing.energyAcrossConnectionChange") { Analyzing().energyAcrossConnectionChange() }
