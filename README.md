@@ -1,10 +1,12 @@
 # MC-X Control
 
-A native macOS app for monitoring, controlling and benchmarking the **SkyRC MC3000** and **MC5000** battery chargers and analyzers, over USB or Bluetooth.
+A Mac app for the **SkyRC MC3000** and **MC5000** battery chargers. Use it to watch, control and test your batteries over USB or Bluetooth.
 
-SkyRC doesn't ship Mac software for this charger, so this project fills the gap. It's written in SwiftUI with Liquid Glass and needs nothing beyond Apple's Command Line Tools to build.
+SkyRC doesn't make Mac software for these chargers, so this project does. The app is written in SwiftUI. You only need Apple's free Command Line Tools to build it.
 
-> **Not affiliated with or endorsed by SkyRC.** MC3000, MC5000 and SkyRC are their owners' trademarks. This is an independent project, built from community protocol notes and testing on real hardware.
+> **Not made or approved by SkyRC.** MC3000, MC5000 and SkyRC are trademarks of their owners. This is an independent project, based on community notes and tests on real chargers.
+
+**Contents:** [Screenshots](#screenshots) · [Safety](#safety) · [What it does](#what-it-does) · [Supported chargers](#supported-chargers) · [Install](#install) · [First use](#first-use) · [USB and Bluetooth](#usb-and-bluetooth) · [What has been tested](#what-has-been-tested) · [Your data](#your-data) · [Problems](#problems) · [For developers](#for-developers)
 
 ## Screenshots
 
@@ -18,115 +20,217 @@ SkyRC doesn't ship Mac software for this charger, so this project fills the gap.
 |---|---|
 | ![Cells screen with capacity and resistance trends for one cell](docs/screenshots/cells.png) | ![Pack match screen with the closest sets of four cells](docs/screenshots/match.png) |
 
-These were taken in [replay mode](#replay-mode) with recorded test data.
+These pictures show recorded test data, played back in [replay mode](#replay-mode).
 
-## ⚠️ Safety
+## Safety
 
-**This software controls real charge and discharge currents, and the charger does very little checking of what it's sent.** In testing:
+**⚠️ This app controls real charging and discharging. Batteries can overheat, leak gas or catch fire.**
 
-- Over **Bluetooth**, out-of-range values were stored exactly as sent, including a 5,000 mA charge current and a 4.2 V charge stop on a NiMH program.
-- Over **USB**, an out-of-range value made the charger replace the whole slot program with **Li-ion defaults (4.2 V)** while still acknowledging the write.
+The charger does very little to check the settings it receives. In our MC3000 tests:
 
-The app's limit checks are the main protection against bad values, and they can have bugs. Batteries can overheat, vent or catch fire.
+- **Bluetooth:** the charger saved unsafe values exactly as sent. Examples are a 5,000 mA charge current, and a 4.2 V stop voltage for a NiMH cell.
+- **USB:** after one bad value, the charger replaced the whole program with **Li-ion settings (4.2 V)**. It still reported success.
 
-- Stay near the charger while it runs, and don't leave cells unattended.
-- Check the cell type and settings yourself before every start.
-- Use this at your own risk. The software comes with no warranty (see [LICENSE](LICENSE)).
+The app checks your settings before it sends them. Those checks are the main protection, and they can have bugs. So:
 
-## Features
+- Stay near the charger while it runs. Don't leave cells unattended.
+- Check the battery type and settings yourself before every start.
+- Take extra care with Break-in. It is a long, slow charge, and it may not stop when the cell is full.
+- Use this app at your own risk. It comes with no warranty (see [LICENSE](LICENSE)).
 
-- **Live view** of all four slots: voltage, current, capacity, energy, temperature, internal resistance and elapsed time, with charts. Charts can show the whole run or a scrolling window from 1 minute to 4 hours.
-- **Program editor** with limits for each battery type, C-rate helpers and presets. Values past the charger's limits are blocked, and risky values inside them get a warning.
-- **Check before start:** over USB, every field is read back and compared before a slot can start.
-- **Test history:** per-phase reports, data coverage, marked connection gaps and CSV export.
-- **Cell library** with capacity and resistance trends, plus **pack matching**.
-- **Stop controls:** Stop all slots and per-slot stop. Each stopped test records what stopped it: the button, the safety stop or no command from this app, which points to the charger or something else.
-- **Mac notifications** for finished runs, faults and lost connections.
+## What it does
 
-## Tested with
+- **Live:** shows voltage, current, capacity, energy, temperature, resistance and time for all four slots. Charts show the whole run, or a moving window from 1 minute to 4 hours.
+- **Programs:** set up a charge, discharge, refresh, break-in, storage or cycle program. You can save programs as presets. The app blocks values outside its limits and warns you about risky ones.
+- **Tests:** saves every run it sees, with a report for each charge, discharge and rest. It marks any time when readings were missed. You can export a run as a CSV file.
+- **Cells:** give each battery a label, then follow its capacity and resistance over time. Health is *Good* at 90% of rated capacity or more, *Watch* at 80–90%, and *Weak* below 80%.
+- **Pack match:** finds the cells with the closest capacity, for packs of 2, 3, 4, 6 or 8.
+- **Stop buttons:** stop one slot or all slots. The app records what stopped each run.
+- **Safety stop:** while the app is open and connected, it stops a slot if the voltage or current goes too high. On the MC3000 it also checks temperature.
+- **Mac notifications:** tells you when a run ends, a fault happens or the connection is lost.
 
-| | |
-|---|---|
-| Charger | SkyRC MC3000, firmware 1.27, hardware 2.2; SkyRC MC5000 over Bluetooth |
-| Mac | macOS 27 on Apple silicon |
-| Cells | NiMH AA cells, mostly set up as generic NiMH; Eneloop AA; Samsung Li-ion 21700 |
+The app keeps your Mac awake while it records a run.
 
-**Tested on the MC3000:** status over USB and Bluetooth, program write and read-back, start, per-slot and all-slot stop, Charge, Discharge, Refresh, Break-in and Cycle starting correctly, time, capacity and temperature cutoffs, and -dV and voltage endings on NiMH.
+## Supported chargers
 
-**Not tested yet on the MC3000:**
-
-- Li-ion, LiFePO4, NiCd or anything except NiMH and Eneloop
-- other firmware versions
-- removing a cell mid-run, and most fault types
-- full Cycle runs and Refresh with different settings
-
-**The charger must be set to °C.** Programs are locked on a charger set to °F, because that setting hasn't been tested.
-
-**MC5000 support is new and partly tested.** Over Bluetooth, the app monitors all four slots and can start and stop NiMH, Eneloop and lithium programs.
-
-- **Full-length Li-ion test:** four Samsung 21700 cells were charged at 1.5 A to 4.20 V and then discharged at 850 mA to 2.50 V, all four slots at once, started from the app. Every run finished on its own. The charger's capacity readings matched current times time within 1%.
-- **Brief runs at about 200 mA:** NiMH charge, Eneloop charge and discharge, and Li-ion Storage.
-- **Storage voltage:** the MC5000 takes Li-ion Storage targets of 3.70–3.85 V only, so it can't store cells at 3.6 V. Storage started on empty cells charges them up to the target.
-- **Not tested:** LiHV, LiFePO4, Refresh, Break-in and Cycle, so use them with care.
-- **Discharge power:** the charger's total discharge limit is 15 W, so four lithium cells can't all discharge at 1 A. The app warns when a program would go over it.
-- **No cell temperature sensor:** stay with lithium cells while they run.
-- **No USB data connection and no program read-back:** the app confirms each start from the live readings.
-- **Capacity on nickel cells:** short NiMH and Eneloop runs read about 11% below current times time, so don't compare those directly with MC3000 results yet.
-
-To use an MC5000, pair with it in the app; the app works with one Bluetooth charger at a time.
-
-**Other models aren't supported.** On the MC3000 path, the app re-reads the charger's machine ID before each write or start and refuses unless it matches. NiZn, RAM, LTO and Na-ion can be monitored but not programmed. Untested protocol notes for other SkyRC devices are in [docs/other-chargers.md](docs/other-chargers.md); nothing there has been added to the app.
-
-## How the connections work
-
-The charger's USB port stopped answering while Bluetooth was connected, so the app uses one at a time.
-
-| | USB | Bluetooth |
+| | MC3000 | MC5000 |
 |---|---|---|
-| Live data | More detail: 0.1 mAh, 0.1 °C, charger-measured energy | Basic |
-| Read a program back | Yes | No |
-| Start one slot | No, starts every loaded slot | Yes |
-| Stop one slot | No, stops every slot | Yes |
-| Stop all | Yes, about 0.1 s | Yes, under 1 s |
+| Connection | USB and Bluetooth | Bluetooth only |
+| Status | Works, tested mostly with NiMH | New, partly tested |
+| Battery types you can program | NiMH, NiCd, Eneloop, Li-ion, Li-ion 4.35 V (LiHV), LiFePO4 | NiMH, Eneloop, Li-ion, Li-ion 4.35 V (LiHV), LiFePO4 |
+| Charge current allowed by the app | 50–3,000 mA | 50–3,000 mA |
+| Discharge current allowed by the app | 50–2,000 mA | 50–2,000 mA |
+| Cycles in one program | 1–99 | 1–3 |
+| Cell temperature | Yes | No, the charger has no sensor for it |
+| Program check before start | Yes, over USB | No, the charger can't send a program back |
 
-With both available, the app logs over USB and switches to Bluetooth to start or stop one slot, which leaves a gap of about 5–8 seconds, marked in the log.
+The app can show readings from NiZn, RAM, LTO and Na-ion cells, but it can't program them.
 
-- **Pairing:** the app never pairs by itself. Choose your charger when it offers the ones nearby. Right-click the connection status to forget it. The charger's Bluetooth has no authentication of its own, so anyone in range with similar tools could still command it.
-- **Same charger check:** before a Bluetooth start, the app compares each slot over USB and Bluetooth, and refuses if they look like different chargers.
-- **Bluetooth only:** programs can't be read back, so the Start button says so. The app watches the first readings and stops the slot if its type or mode is wrong, or a limit is passed.
-- **USB only:** starting launches every loaded slot. The app shows what else would start, and refuses if another slot's stored program looks unsafe. You can't stop just one slot.
+**Set your MC3000 to °C.** The app won't send programs to a charger set to °F, because that hasn't been tested.
 
-## Build and run
+**Other SkyRC chargers don't work with this app.** [docs/other-chargers.md](docs/other-chargers.md) has research notes about some of them. Most of those notes are untested.
 
-Needs macOS 26 or later and the Xcode Command Line Tools (`xcode-select --install`).
+## Install
 
-```bash
-git clone https://github.com/bucknova/MCX-Control.git
-```
+You need:
 
-```bash
-cd MCX-Control && ./build-app.sh
-```
+- a Mac with macOS 26 or later
+- Apple's Command Line Tools
 
-```bash
-open "MC-X Control.app"
-```
+There is no ready-made download yet, so you build the app yourself.
 
-That builds for the Mac you're on. For one app that runs on both Apple silicon and Intel:
+1. Install the Command Line Tools, if you don't have them:
+
+   ```bash
+   xcode-select --install
+   ```
+
+2. Download the project:
+
+   ```bash
+   git clone https://github.com/bucknova/MCX-Control.git
+   ```
+
+3. Build the app:
+
+   ```bash
+   cd MCX-Control && ./build-app.sh
+   ```
+
+4. Open it:
+
+   ```bash
+   open "MC-X Control.app"
+   ```
+
+**To update,** quit the app first, because building replaces it. Don't do this during a test. Then run `git pull` and build again.
+
+### Build for Apple silicon and Intel
+
+The normal build is for your own type of Mac. To make one app that runs on both types:
 
 ```bash
 ./build-app.sh --universal
 ```
 
-This also saves a zip to share in `dist/`. Intel Macs still need macOS 26.
+This also saves a zip file in the `dist` folder, ready to share. Intel Macs need macOS 26 too. The Intel version has only been tested on an Apple silicon Mac, using Rosetta.
 
-Both builds are ad-hoc signed and not notarized, so they open normally on the Mac that built them. A copy downloaded elsewhere triggers a macOS security warning, which has to be allowed in System Settings › Privacy & Security.
+Apple hasn't checked (notarized) this app. If you copy it to another Mac, macOS will show a warning. To open it, go to System Settings › Privacy & Security and allow it.
 
-Your test data is stored in `~/Library/Application Support/MC-X Control/`.
+## First use
 
-### Checks
+1. **Connect the charger.** Plug an MC3000 in with USB, or use Bluetooth. An MC5000 needs Bluetooth.
+2. **For Bluetooth, allow access and choose your charger.** macOS asks for permission the first time. The app then lists the chargers nearby. It never picks one by itself.
+3. **Add your cells (optional).** Open Cells and give each battery a label, type and rated capacity. Then choose the cell for each slot on the Live screen.
+4. **Set up a program.** Open Programs. Choose the battery type, mode and rated capacity, then check the currents and limits. The **0.2C**, **0.5C** and **1.0C** buttons set the current from the rated capacity. For example, 0.5C on a 2,000 mAh cell is 1,000 mA.
+5. **Choose the slots and check.** Press **Write and check** (**Check program** on the MC5000).
+6. **Read the result, then press Start.**
 
-The protocol, limit and run-tracking logic has a standalone test program, using frames captured from a real charger:
+To stop, use **Stop slot** or **Stop all slots**. If the app says a stop wasn't confirmed, use the buttons on the charger.
+
+If you close the app, the charger keeps running its program. The app can't record or do a safety stop until you open it again.
+
+## USB and Bluetooth
+
+The MC3000's USB port stops answering while Bluetooth is connected, so the app uses one at a time.
+
+| MC3000 | USB | Bluetooth |
+|---|---|---|
+| Live readings | More detail: 0.1 mAh, 0.1 °C and measured energy | Basic |
+| Read a program back | Yes | No |
+| Start one slot | No, it starts every slot with a cell | Yes |
+| Stop one slot | No, it stops every slot | Yes |
+| Stop all slots | Yes, in about 0.1 seconds | Yes, in under 1 second |
+
+**For the MC3000, it's best to have both.** The app records over USB, then switches to Bluetooth to start or stop one slot. This leaves a gap of about 5–8 seconds in the recording. Longer gaps are marked.
+
+- **USB and Bluetooth:** the app reads the program back over USB and compares every setting before you can start. Before a Bluetooth start, it also checks that both connections seem to reach the same charger.
+- **Bluetooth only:** the app can't read the program back. It watches the first readings instead, and stops the slot if the battery type or mode is wrong.
+- **USB only:** a start runs every slot with a cell in it. The app shows you what else will start. It refuses if another slot's program looks unsafe.
+
+**The MC5000** starts as soon as it receives a program, so the app sends nothing until you press Start. It then checks the live readings to confirm the start.
+
+**Bluetooth is not secure on these chargers.** Someone nearby with similar tools could control your charger. The app connects to one Bluetooth charger at a time. To forget it, right-click the connection status at the top of the window.
+
+## What has been tested
+
+Tested on a Mac with Apple silicon and macOS 27.
+
+### MC3000
+
+One charger, firmware 1.27, hardware 2.2, with NiMH and Eneloop AA cells.
+
+**Works:**
+
+- readings over USB and Bluetooth
+- sending a program and reading it back
+- starting, stopping one slot and stopping all slots
+- Charge, Discharge, Refresh, Break-in and Cycle all start correctly
+- full NiMH Cycle runs, from start to finish
+- time, capacity and temperature limits
+- NiMH charges ending by voltage or by -dV (the small voltage drop when a cell is full)
+
+**Not tested:**
+
+- NiCd and all lithium types
+- other firmware versions
+- taking out a cell during a run, and most faults
+- Refresh with different settings
+
+### MC5000
+
+One charger, over Bluetooth.
+
+**Works:**
+
+- **Full Li-ion runs:** four Samsung 21700 cells at once, charged at 1.5 A to 4.20 V, then discharged at 850 mA to 2.50 V. Every run finished by itself. The charger's capacity was within 1% of current × time.
+- **Short runs at about 200 mA:** NiMH charge, Eneloop charge and discharge, and Li-ion Storage.
+
+**Not tested:** LiHV, LiFePO4, Refresh, Break-in and Cycle. Take extra care with these.
+
+**Good to know:**
+
+- **No cell temperature:** the charger can't tell if a cell gets hot. Stay with lithium cells while they run.
+- **No Refresh for lithium:** the MC5000 doesn't have this mode for lithium cells.
+- **Storage voltage:** Li-ion Storage only accepts 3.70–3.85 V. An empty cell is charged up to that voltage.
+- **Discharge power:** SkyRC rates the MC5000 for 20 W in total and the MC3000 for 15 W. The app uses the lower 15 W for its warning on both, so the warning can come early on an MC5000.
+- **NiMH and Eneloop capacity:** short runs read about 11% lower than current × time. Don't compare these with MC3000 results yet.
+
+## Your data
+
+Your tests, cells and presets are saved on your Mac, in `~/Library/Application Support/MC-X Control/`. The app doesn't send them anywhere.
+
+To make a backup, quit the app and copy that folder. If you delete a test in the app, you can't get it back.
+
+## Problems
+
+| Problem | What to try |
+|---|---|
+| The app says Bluetooth access is off | Turn it on in System Settings › Privacy & Security › Bluetooth |
+| Your charger isn't in the Bluetooth list | Turn the charger on, move it closer, and close SkyRC's phone app. If the app already has a charger saved, forget it first |
+| Programs are locked on an MC3000 | Set the charger to °C |
+| **Write and check** can't be pressed | Choose at least one slot, and fix any setting shown in red |
+| **Stop slot** doesn't work with USB only | Use Bluetooth, **Stop all slots**, or the charger's buttons |
+| Energy efficiency shows "–" | The app needs a full discharge, charge and discharge in the same run |
+| A cell shows "Not tested" | It needs a discharge test that finished. Runs you stopped don't count |
+
+## For developers
+
+### Project files
+
+| Path | Contents |
+|---|---|
+| `Sources/MCXCore` | Charger protocols, limits, run tracking, analysis and storage. No interface code |
+| `Sources/MCXControl` | The app, and its USB and Bluetooth connections |
+| `Sources/MCXCoreCheck` | The test program |
+| `Support` | App settings file and icon maker |
+| `build-app.sh` | Builds the app |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | How the MC3000 communicates |
+| [docs/other-chargers.md](docs/other-chargers.md) | How the MC5000 communicates, and notes on other SkyRC chargers |
+
+### Run the checks
+
+These test the protocols, limits and run tracking. They include data captured from real chargers, and you don't need a charger to run them.
 
 ```bash
 swift run MCXCoreCheck
@@ -134,36 +238,32 @@ swift run MCXCoreCheck
 
 ### Replay mode
 
-To work on the interface without a charger, replay a recorded USB log. Replay never opens USB or Bluetooth. The CSV needs a final column of raw frame bytes in hex.
+Replay mode plays back a recorded MC3000 USB log, so you can work on the app without a charger. It never uses USB or Bluetooth.
 
 ```bash
 open -n --env MCX_REPLAY=/path/to/log.csv --env MCX_DB=/tmp/demo.sqlite "MC-X Control.app"
 ```
 
-## Layout
+- `MCX_REPLAY` is the log file. It needs a header row, and the last column must hold the raw USB data in hex, with spaces between the bytes. CSV files exported from the app don't have this column, so they can't be replayed.
+- `MCX_DB` is a separate file for the test data. Always set it, so the replay doesn't mix with your real tests.
 
-| Path | Contents |
-|---|---|
-| `Sources/MCXCore` | Protocol, limits, run tracking, analysis and storage, with no UI |
-| `Sources/MCXControl` | The SwiftUI app and the USB and Bluetooth links |
-| `Sources/MCXCoreCheck` | Standalone checks |
-| `docs/PROTOCOL.md` | What's known about the charger's protocol |
+### Help with the project
 
-## Contributing
+Issues and pull requests are welcome. Test results from other firmware versions and battery types help most.
 
-Issues and pull requests are welcome, especially test results from other firmware versions and battery types. Please never include anything from SkyRC's software in the repo. Protocol facts are fine.
+Please don't add anything from SkyRC's software to this project. Facts about how the chargers communicate are fine.
 
 ## Credits
 
-The protocol knowledge here comes from the work of others, and no code from these projects was copied:
+This project builds on what these people and projects learned. No code was copied from them.
 
-- [skyrc-ble](https://github.com/kroimon/skyrc-ble) by Stefan Rado: Bluetooth protocol analysis
+- [skyrc-ble](https://github.com/kroimon/skyrc-ble) by Stefan Rado: Bluetooth protocol
 - [mc3000-mcp](https://github.com/nietonchique/mc3000-mcp): Bluetooth and firmware notes
-- [kolinger/skyrc-mc3000](https://github.com/kolinger/skyrc-mc3000): USB slot program format
+- [kolinger/skyrc-mc3000](https://github.com/kolinger/skyrc-mc3000): USB program format
 - [openMC3000](https://github.com/GlassOnTin/openmc3000): USB protocol notes
-- [GNU DataExplorer](https://www.nongnu.org/dataexplorer/): original USB framing, as cited by those projects
+- [GNU DataExplorer](https://www.nongnu.org/dataexplorer/): the original USB message format, as credited by the projects above
 
-Limit ranges were checked against values in SkyRC's own Android app.
+The limits were checked against SkyRC's own Android app.
 
 ## License
 
