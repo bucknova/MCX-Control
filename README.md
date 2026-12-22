@@ -6,6 +6,20 @@ SkyRC doesn't ship Mac software for this charger, so this project fills the gap.
 
 > **Not affiliated with or endorsed by SkyRC.** MC3000, MC5000 and SkyRC are their owners' trademarks. This is an independent project, built from community protocol notes and testing on real hardware.
 
+## Screenshots
+
+![Live screen replaying a recorded NiMH refresh, with the voltage chart for slot 1](docs/screenshots/live.png)
+
+| Tests | Programs |
+|---|---|
+| ![Tests screen with a two-cycle NiMH test and its phases](docs/screenshots/tests.png) | ![Programs screen with a NiMH cycle program](docs/screenshots/programs.png) |
+
+| Cells | Pack match |
+|---|---|
+| ![Cells screen with capacity and resistance trends for one cell](docs/screenshots/cells.png) | ![Pack match screen with the closest sets of four cells](docs/screenshots/match.png) |
+
+These were taken in [replay mode](#replay-mode) with recorded test data.
+
 ## ⚠️ Safety
 
 **This software controls real charge and discharge currents, and the charger does very little checking of what it's sent.** In testing:
@@ -98,7 +112,15 @@ cd MCX-Control && ./build-app.sh
 open "MC-X Control.app"
 ```
 
-The build is ad-hoc signed and not notarized, so it runs on the Mac that built it. A copy downloaded from elsewhere would trigger a macOS security warning.
+That builds for the Mac you're on. For one app that runs on both Apple silicon and Intel:
+
+```bash
+./build-app.sh --universal
+```
+
+This also saves a zip to share in `dist/`. Intel Macs still need macOS 26.
+
+Both builds are ad-hoc signed and not notarized, so they open normally on the Mac that built them. A copy downloaded elsewhere triggers a macOS security warning, which has to be allowed in System Settings › Privacy & Security.
 
 Your test data is stored in `~/Library/Application Support/MC-X Control/`.
 
