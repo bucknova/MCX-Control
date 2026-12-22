@@ -5,3 +5,4 @@
 *.sqlite*
 .DS_Store
 mc3000-run-logs/
+dist/
